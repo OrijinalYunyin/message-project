@@ -5,7 +5,68 @@
 #include <chrono>
 #include <thread>
 
+#include <bsoncxx/builder/stream/document.hpp>
+#include <bsoncxx/json.hpp>
+#include <mongocxx/client.hpp>
+#include <mongocxx/instance.hpp>
+#include <mongocxx/stdx.hpp>
+#include <mongocxx/uri.hpp>
+
+mongocxx::instance instance{};
+
+class message
+{
+public:
+    int32_t destination_id;
+    int32_t target_id;
+    std::string msg;
+};
+
+bool Connect_Database()
+{
+    try {
+        // Create a URI to connect to your local MongoDB instance
+        mongocxx::uri uri("mongodb://localhost:27017");
+
+        // Create a client to connect to the URI
+        mongocxx::client client(uri);
+
+        // Select your database ("admin") and your collection ("test")
+        mongocxx::database db = client["admin"];
+        mongocxx::collection coll = db["test"];
+
+        std::cout << "Connection to MongoDB successful!" << std::endl;
+
+        // --- Let's test it by finding one document ---
+        bsoncxx::builder::stream::document filter_builder;
+        filter_builder << "user_name" << "kadir";
+
+        mongocxx::stdx::optional<bsoncxx::document::value> maybe_result =
+            coll.find_one(filter_builder.view());
+
+        if(maybe_result) {
+            std::cout << "Found document: " << bsoncxx::to_json(*maybe_result) << std::endl;
+        } else {
+            std::cout << "Document not found." << std::endl;
+        }
+
+        return true;
+
+    } catch (const std::exception& e) {
+        // Handle connection errors
+        std::cerr << "Connection failed: " << e.what() << std::endl;
+        return false;
+    }
+}
+
+bool send_to_direct_message()
+{
+    return false;
+}
+
 int main() {
+
+    Connect_Database();
     //  Prepare our context and sockets
     zmq::context_t context(1);
 
